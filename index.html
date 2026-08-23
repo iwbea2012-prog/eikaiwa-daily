@@ -112,6 +112,23 @@
   .completeMsg { font-size:16px; color:#3a5a54; margin:10px 0 20px; line-height:1.6; }
 
   .unsupportedNote { background:#fff3e0; color:#8a5a12; border-radius:10px; padding:10px 12px; font-size:12px; margin-top:10px; }
+
+  /* ---------- Dialogue ---------- */
+  .dlgListBtn {
+    display:block; width:100%; text-align:left; background:#f2fffb; border:2px solid #bdeee2;
+    border-radius:12px; padding:12px 14px; margin-top:8px; font-size:13px; font-weight:bold; color:#146b58;
+  }
+  .dlgListBtn .dlgCat { display:block; font-weight:normal; font-size:11px; color:#5c9184; margin-top:2px; }
+  #dialogueTranscript { max-height:360px; overflow-y:auto; padding:6px 4px; margin-bottom:14px; }
+  .bubbleRow { display:flex; margin:8px 0; }
+  .bubbleRow.rowYou { justify-content:flex-end; }
+  .bubble { max-width:78%; padding:10px 14px; border-radius:16px; }
+  .bubbleNpc { background:#eef4ff; border-bottom-left-radius:4px; }
+  .bubbleYou { background:#e3fff3; border-bottom-right-radius:4px; text-align:right; }
+  .bubbleYou.bubbleWrong { background:#fff0ec; }
+  .bubbleEn { font-weight:bold; font-size:14px; color:#1f3a3a; }
+  .bubbleJa { font-size:12px; color:#6a8078; margin-top:2px; }
+  .dlgSpeaker { font-size:11px; color:#8aa39c; margin:0 4px 3px; }
 </style>
 </head>
 <body>
@@ -145,6 +162,10 @@
       <div id="categoryPicker" style="display:none;">
         <div class="catGrid" id="catGrid"></div>
       </div>
+      <button class="ghostBtn" id="btnShowDialogues">💬 対話れんしゅうに挑戦する</button>
+      <div id="dialoguePicker" style="display:none;">
+        <div id="dlgList"></div>
+      </div>
     </div>
   </div>
 </div>
@@ -154,6 +175,18 @@
   <div class="wrap">
     <div class="progressTrack"><div class="progressFill" id="progressFill"></div></div>
     <div class="card" id="exerciseCard"></div>
+  </div>
+</div>
+
+<!-- ===== Dialogue ===== -->
+<div id="screenDialogue" class="screen">
+  <div class="wrap">
+    <button class="smallLink" id="btnDlgBack">← タイトルへ戻る</button>
+    <div class="card">
+      <div class="exBadge" id="dlgTitleBadge">💬 対話れんしゅう</div>
+      <div id="dialogueTranscript"></div>
+      <div id="dialogueControls"></div>
+    </div>
   </div>
 </div>
 
@@ -263,6 +296,68 @@ var PHRASES = [
 ];
 var CATEGORIES = [];
 PHRASES.forEach(function(p){ if(CATEGORIES.indexOf(p.cat)===-1) CATEGORIES.push(p.cat); });
+
+var DIALOGUES = [
+  { id:1, title:'カフェで注文する', cat:'カフェ・レストラン', turns:[
+    {speaker:'npc', en:'Hi! What can I get for you today?', ja:'いらっしゃいませ、何になさいますか?'},
+    {speaker:'you', en:'Could I get a medium latte, please?', ja:'ミディアムのラテをお願いできますか?',
+      distractors:['Is this seat taken?', 'Do you take credit cards?']},
+    {speaker:'npc', en:'Sure! For here or to go?', ja:'かしこまりました。店内でお召し上がりですか、お持ち帰りですか?'},
+    {speaker:'you', en:'To go, please.', ja:'持ち帰りでお願いします',
+      distractors:["I'll have the same, please.", 'That hit the spot.']},
+    {speaker:'npc', en:"Got it. That'll be $4.50.", ja:'かしこまりました。4ドル50セントになります。'},
+    {speaker:'you', en:'Sure, here you go.', ja:'はい、どうぞ',
+      distractors:['Can I try this on?', 'What do you recommend?']},
+    {speaker:'npc', en:'Thanks, have a great day!', ja:'ありがとうございます、良い一日を!'}
+  ]},
+  { id:2, title:'道を尋ねる', cat:'旅行・道案内', turns:[
+    {speaker:'you', en:'Excuse me, how do I get to the station from here?', ja:'すみません、ここから駅までどう行けばいいですか?',
+      distractors:['Is this seat taken?', 'What do you recommend?']},
+    {speaker:'npc', en:'Sure! Go straight for two blocks, then turn left.', ja:'いいですよ!2ブロックまっすぐ行って、左に曲がってください。'},
+    {speaker:'you', en:'Is it within walking distance?', ja:'歩いて行ける距離ですか?',
+      distractors:['Can you hear me okay?', 'Do you have this in a different size?']},
+    {speaker:'npc', en:'Yeah, about ten minutes on foot.', ja:'はい、歩いて10分くらいですよ。'},
+    {speaker:'you', en:'Great, thank you so much for your help!', ja:'よかった、助けてくれてありがとうございます!',
+      distractors:["That's a bit out of my budget.", "Let's touch base again next week."]},
+    {speaker:'npc', en:'No problem. Have a good trip!', ja:'どういたしまして。良い旅を!'}
+  ]},
+  { id:3, title:'電話で予定を確認する', cat:'電話・オンライン', turns:[
+    {speaker:'npc', en:'Hey, can you hear me okay?', ja:'もしもし、ちゃんと聞こえてる?'},
+    {speaker:'you', en:'Yeah, I can hear you fine.', ja:'うん、ちゃんと聞こえてるよ',
+      distractors:['Could I get this to go?', 'Is this seat taken?']},
+    {speaker:'npc', en:'Great. So, are we still on for lunch tomorrow?', ja:'よかった。それで、明日のランチの予定はまだ大丈夫?'},
+    {speaker:'you', en:'Just to confirm, you mean tomorrow at noon, right?', ja:'確認だけど、明日のお昼ってことだよね?',
+      distractors:['Can I try this on?', 'That made my day!']},
+    {speaker:'npc', en:'Exactly, noon at the usual place.', ja:'そうそう、いつもの場所でお昼にね。'},
+    {speaker:'you', en:'Sounds good, see you then!', ja:'いいね、じゃあまた明日!',
+      distractors:['I hate to ask, but could you lend me some money?', 'Could you spell that for me?']},
+    {speaker:'npc', en:'See you tomorrow!', ja:'また明日ね!'}
+  ]},
+  { id:4, title:'買い物で店員と話す', cat:'ショッピング', turns:[
+    {speaker:'npc', en:'Hi, is there anything I can help you find?', ja:'いらっしゃいませ、何かお探しですか?'},
+    {speaker:'you', en:"I'm just browsing, thanks.", ja:'見ているだけです、ありがとう',
+      distractors:['Can I get a table for two?', 'Can you hear me okay?']},
+    {speaker:'npc', en:'Sure, take your time! Let me know if you need anything.', ja:'ごゆっくりどうぞ!何かあれば声をかけてくださいね。'},
+    {speaker:'you', en:'Actually, do you have this in a different size?', ja:'あ、これ別のサイズはありますか?',
+      distractors:['What time does the last train leave?', "I couldn't agree more."]},
+    {speaker:'npc', en:'Let me check in the back for you.', ja:'奥で確認してきますね。'},
+    {speaker:'you', en:'Thank you, I really appreciate it.', ja:'ありがとう、助かります',
+      distractors:["It's not a big deal.", 'Would you mind helping me with this?']},
+    {speaker:'npc', en:'No problem, one moment please.', ja:'もちろんです、少々お待ちください。'}
+  ]},
+  { id:5, title:'友達との近況報告', cat:'あいさつ・スモールトーク', turns:[
+    {speaker:'npc', en:'Hey! Long time no see!', ja:'やあ!久しぶり!'},
+    {speaker:'you', en:'I know, right? What have you been up to?', ja:'ほんとだね!最近どうしてた?',
+      distractors:['Is this on sale?', 'Could we get the check, please?']},
+    {speaker:'npc', en:'Not much, just work as usual. You?', ja:'特に変わらないよ、いつも通り仕事してる。そっちは?'},
+    {speaker:'you', en:'Same old, same old, honestly.', ja:'正直、相変わらずだよ',
+      distractors:['Would it be possible to reschedule?', 'Could you point me in the right direction?']},
+    {speaker:'npc', en:'Haha, I know how that goes. We should catch up properly sometime.', ja:'わかるー。今度ちゃんと会って話そうよ。'},
+    {speaker:'you', en:"Definitely, let's set something up soon!", ja:'ぜひ!近いうちに予定合わせよう!',
+      distractors:['Is it within walking distance?', 'Could you spell that for me?']},
+    {speaker:'npc', en:'Sounds great, talk soon!', ja:'いいね、また連絡するね!'}
+  ]}
+];
 
 var SESSION_SIZE = 8;
 var EXTYPE_CYCLE = ['listening','speaking','flashcard','listening','speaking','flashcard','listening','flashcard'];
@@ -383,7 +478,7 @@ function buildSession(categoryFilter){
 
 /* ===================== 画面制御 ===================== */
 function showScreen(name){
-  ['screenTitle','screenSession','screenComplete'].forEach(function(id){
+  ['screenTitle','screenSession','screenComplete','screenDialogue'].forEach(function(id){
     document.getElementById(id).style.display = (id===name) ? 'block' : 'none';
   });
 }
@@ -615,6 +710,142 @@ function shuffleInPlace(arr){
   return arr;
 }
 
+/* ===================== 対話れんしゅう ===================== */
+var dialogueState = { dialogue:null, turnIndex:0, transcript:[] };
+
+function buildDialogueList(){
+  var el = document.getElementById('dlgList');
+  el.innerHTML = DIALOGUES.map(function(d){
+    return '<button class="dlgListBtn" data-id="'+d.id+'">💬 '+d.title+'<span class="dlgCat">'+d.cat+'</span></button>';
+  }).join('');
+  el.querySelectorAll('.dlgListBtn').forEach(function(btn){
+    btn.onclick = function(){
+      var id = parseInt(btn.getAttribute('data-id'),10);
+      var d = DIALOGUES.filter(function(x){ return x.id===id; })[0];
+      startDialogue(d);
+    };
+  });
+}
+
+function startDialogue(d){
+  dialogueState = { dialogue:d, turnIndex:0, transcript:[] };
+  document.getElementById('dlgTitleBadge').textContent = '💬 ' + d.title;
+  showScreen('screenDialogue');
+  renderDialogueTurn();
+}
+
+function renderDialogueTranscript(){
+  var html = dialogueState.transcript.map(function(t){
+    var rowCls = 'bubbleRow' + (t.speaker==='you' ? ' rowYou' : '');
+    var bubbleCls = 'bubble ' + (t.speaker==='you' ? ('bubbleYou'+(t.wrong?' bubbleWrong':'')) : 'bubbleNpc');
+    return '<div class="'+rowCls+'"><div class="'+bubbleCls+'">' +
+      '<div class="bubbleEn">'+t.en+'</div><div class="bubbleJa">'+t.ja+'</div>' +
+      '</div></div>';
+  }).join('');
+  var el = document.getElementById('dialogueTranscript');
+  el.innerHTML = html;
+  el.scrollTop = el.scrollHeight;
+}
+
+function renderDialogueTurn(){
+  renderDialogueTranscript();
+  var d = dialogueState.dialogue;
+  var turn = d.turns[dialogueState.turnIndex];
+  var controlsEl = document.getElementById('dialogueControls');
+  if(!turn){ finishDialogue(); return; }
+
+  if(turn.speaker === 'npc'){
+    speakEn(turn.en);
+    controlsEl.innerHTML = '<button class="bigBtn" id="btnContinueDlg">つづける ▶</button>';
+    document.getElementById('btnContinueDlg').onclick = function(){
+      dialogueState.transcript.push({speaker:'npc', en:turn.en, ja:turn.ja});
+      dialogueState.turnIndex++;
+      renderDialogueTurn();
+    };
+  } else {
+    var choices = shuffleInPlace([turn.en].concat(turn.distractors));
+    var html = '<div class="micHint">こんな時、なんて返す?</div><div class="choiceList">';
+    choices.forEach(function(c,i){
+      html += '<button class="choiceBtn" data-idx="'+i+'">'+c+'</button>';
+    });
+    html += '</div>';
+    controlsEl.innerHTML = html;
+    var btns = controlsEl.querySelectorAll('.choiceBtn');
+    btns.forEach(function(btn,i){
+      btn.onclick = function(){
+        var correct = choices[i] === turn.en;
+        btns.forEach(function(b,j){
+          b.disabled = true;
+          if(choices[j] === turn.en) b.classList.add('correct');
+          else if(j===i) b.classList.add('wrong');
+        });
+        dialogueState.transcript.push({speaker:'you', en:turn.en, ja:turn.ja, wrong:!correct});
+        renderDialogueTranscript();
+        setTimeout(function(){ showDialogueSpeakStep(turn); }, 500);
+      };
+    });
+  }
+}
+
+function showDialogueSpeakStep(turn){
+  speakEn(turn.en);
+  var controlsEl = document.getElementById('dialogueControls');
+  var html = '<div class="micHint">声に出して言ってみましょう</div>';
+  if(micSupported){
+    html += '<button class="micBtn" id="btnDlgMic">🎤</button>';
+  }
+  html += '<div id="dlgSpeakResult"></div>';
+  html += '<button class="bigBtn" id="btnDlgNext">つぎへ ▶</button>';
+  controlsEl.innerHTML = html;
+
+  if(micSupported){
+    var micBtn = document.getElementById('btnDlgMic');
+    micBtn.onclick = function(){
+      micBtn.classList.add('listening');
+      micBtn.disabled = true;
+      recognition.onresult = function(e){
+        var heard = e.results[0][0].transcript;
+        var score = scoreMatch(turn.en, heard);
+        var cls = score>=80 ? 'scoreGreat' : (score>=50 ? 'scoreOk' : 'scoreLow');
+        document.getElementById('dlgSpeakResult').innerHTML =
+          '<div class="scoreBig '+cls+'">'+score+'%</div>' +
+          '<div class="heardBox"><div class="label">あなたの発話として認識された内容:</div>"'+heard+'"</div>';
+      };
+      recognition.onerror = function(){
+        micBtn.classList.remove('listening');
+        micBtn.disabled = false;
+        document.getElementById('dlgSpeakResult').innerHTML =
+          '<div class="unsupportedNote">うまく聞き取れませんでした。もう一度試してください。</div>';
+      };
+      recognition.onend = function(){
+        micBtn.classList.remove('listening');
+        micBtn.disabled = false;
+      };
+      try{ recognition.start(); }catch(e){
+        micBtn.classList.remove('listening');
+        micBtn.disabled = false;
+      }
+    };
+  }
+
+  document.getElementById('btnDlgNext').onclick = function(){
+    dialogueState.turnIndex++;
+    renderDialogueTurn();
+  };
+}
+
+function finishDialogue(){
+  registerSessionComplete();
+  refreshStats();
+  var controlsEl = document.getElementById('dialogueControls');
+  controlsEl.innerHTML =
+    '<div style="text-align:center; margin:10px 0; font-size:15px;">🎉 対話れんしゅう完了!おつかれさまでした</div>' +
+    '<button class="bigBtn" id="btnDlgAgain">べつの対話にちょうせん</button>' +
+    '<button class="ghostBtn" id="btnDlgTitle">🏠 タイトルへ戻る</button>';
+  document.getElementById('btnDlgAgain').onclick = function(){ showScreen('screenTitle'); document.getElementById('dialoguePicker').style.display='block'; };
+  document.getElementById('btnDlgTitle').onclick = function(){ showScreen('screenTitle'); };
+}
+
 /* ===================== 初期化 ===================== */
 function buildCategoryButtons(){
   var el = document.getElementById('catGrid');
@@ -629,6 +860,7 @@ function buildCategoryButtons(){
 function init(){
   refreshStats();
   buildCategoryButtons();
+  buildDialogueList();
   if(!micSupported){
     document.getElementById('micSupportNote').innerHTML =
       '<div class="unsupportedNote">🎤 このブラウザは音声認識に対応していないため、スピーキング問題はリスニング形式で出題されます。</div>';
@@ -638,6 +870,11 @@ function init(){
     var el = document.getElementById('categoryPicker');
     el.style.display = (el.style.display === 'none') ? 'block' : 'none';
   };
+  document.getElementById('btnShowDialogues').onclick = function(){
+    var el = document.getElementById('dialoguePicker');
+    el.style.display = (el.style.display === 'none') ? 'block' : 'none';
+  };
+  document.getElementById('btnDlgBack').onclick = function(){ showScreen('screenTitle'); };
   document.getElementById('btnAgain').onclick = function(){ startSession(null); };
   document.getElementById('btnToTitle').onclick = function(){ refreshStats(); showScreen('screenTitle'); };
   showScreen('screenTitle');
