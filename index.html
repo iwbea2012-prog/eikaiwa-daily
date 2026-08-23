@@ -1,0 +1,648 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>まいにち英会話クイズ</title>
+<style>
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html, body {
+    margin:0; padding:0; min-height:100%;
+    font-family: "Hiragino Kaku Gothic ProN","Yu Gothic","Segoe UI",sans-serif;
+    background: linear-gradient(160deg,#eafff9 0%, #dff3ff 55%, #eef1ff 100%);
+    color:#1f3a3a;
+  }
+  button { font-family:inherit; cursor:pointer; }
+  h1,h2,h3 { margin:0 0 8px; }
+
+  .screen { display:none; min-height:100vh; }
+
+  /* ---------- shared ---------- */
+  .wrap { max-width:560px; margin:0 auto; padding:22px 16px 40px; }
+  .card {
+    background:#fff; border-radius:20px; padding:22px;
+    box-shadow:0 10px 26px rgba(30,80,80,0.12);
+  }
+  .bigBtn {
+    display:block; width:100%; background:linear-gradient(180deg,#5fe0c4,#22b892);
+    color:#fff; border:none; font-weight:bold; font-size:17px; padding:16px;
+    border-radius:16px; box-shadow:0 6px 0 #1a8f70; margin-top:6px;
+  }
+  .bigBtn:active { transform:translateY(4px); box-shadow:0 2px 0 #1a8f70; }
+  .bigBtn:disabled { opacity:0.5; }
+  .ghostBtn {
+    display:block; width:100%; background:#fff; color:#22876c; border:2px solid #b7ece0;
+    font-weight:bold; font-size:14px; padding:11px; border-radius:14px; margin-top:10px;
+  }
+  .smallLink { background:none; border:none; color:#3a8a7c; text-decoration:underline; font-size:13px; padding:6px; }
+
+  /* ---------- Title ---------- */
+  #screenTitle .wrap { display:flex; flex-direction:column; align-items:center; text-align:center; padding-top:48px; }
+  .logo { font-size:52px; }
+  .appName { font-size:24px; font-weight:800; color:#146b58; margin:6px 0 4px; }
+  .appTag { color:#4f7a72; font-size:14px; margin-bottom:22px; }
+  .statRow { display:flex; gap:12px; justify-content:center; margin:14px 0 22px; width:100%; }
+  .statBox { flex:1; background:#fff; border-radius:16px; padding:14px 8px; box-shadow:0 6px 16px rgba(30,80,80,0.1); }
+  .statNum { font-size:22px; font-weight:800; color:#0f8a6c; }
+  .statLabel { font-size:11px; color:#5c7d76; margin-top:2px; }
+  .titleCard { width:100%; }
+
+  .catGrid { display:grid; grid-template-columns:repeat(2,1fr); gap:10px; margin-top:14px; }
+  .catBtn {
+    background:#f2fffb; border:2px solid #bdeee2; border-radius:14px; padding:12px 8px;
+    font-size:13px; font-weight:bold; color:#146b58; text-align:center;
+  }
+  .catBtn:active { transform:scale(0.96); }
+
+  /* ---------- Session ---------- */
+  #screenSession .wrap { padding-top:18px; }
+  .progressTrack { background:#d9f3ec; border-radius:10px; height:10px; overflow:hidden; margin-bottom:16px; }
+  .progressFill { height:100%; background:linear-gradient(90deg,#3fd8b0,#0fa686); border-radius:10px; transition:width .3s ease; }
+  .exBadge { display:inline-block; background:#eafff6; color:#12836a; font-size:12px; font-weight:bold; padding:4px 10px; border-radius:10px; margin-bottom:10px; }
+  .catTag { display:inline-block; background:#fff3e0; color:#9a6a12; font-size:11px; font-weight:bold; padding:3px 8px; border-radius:8px; margin-left:6px; }
+
+  .phraseEn { font-size:22px; font-weight:800; color:#123c34; margin:10px 0 4px; line-height:1.4; }
+  .phraseJa { font-size:15px; color:#5c7d76; margin-bottom:14px; }
+
+  .speakBtn {
+    background:#eafff6; border:2px solid #8fe3c9; color:#0f8a6c; border-radius:50%;
+    width:56px; height:56px; font-size:24px; display:flex; align-items:center; justify-content:center;
+    margin:6px auto 14px;
+  }
+  .speakBtn:active { transform:scale(0.92); }
+
+  .choiceList { display:flex; flex-direction:column; gap:10px; margin-top:8px; }
+  .choiceBtn {
+    background:#fff; border:2px solid #d7ece6; border-radius:14px; padding:13px 14px;
+    font-size:14px; text-align:left; color:#1f3a3a;
+  }
+  .choiceBtn:active { transform:scale(0.98); }
+  .choiceBtn.correct { background:#e3ffef; border-color:#3fc97e; color:#127a44; font-weight:bold; }
+  .choiceBtn.wrong { background:#ffecec; border-color:#f28b8b; color:#a83a3a; }
+  .choiceBtn:disabled { opacity:0.85; }
+
+  .revealBox { background:#f5fdfb; border:2px dashed #a9e6d6; border-radius:14px; padding:16px; text-align:center; margin-top:10px; }
+  .revealBtn { background:#fff; border:2px solid #8fe3c9; color:#0f8a6c; border-radius:12px; padding:10px 18px; font-weight:bold; font-size:14px; }
+  .knowRow { display:flex; gap:10px; margin-top:14px; }
+  .knowRow button { flex:1; padding:12px; border-radius:12px; font-weight:bold; font-size:14px; border:2px solid; }
+  .knowYes { background:#e3ffef; border-color:#3fc97e; color:#127a44; }
+  .knowNo { background:#fff3e0; border-color:#f0b545; color:#9a6a12; }
+
+  .micBtn {
+    background:linear-gradient(180deg,#5fe0c4,#22b892); color:#fff; border:none; border-radius:50%;
+    width:78px; height:78px; font-size:32px; display:flex; align-items:center; justify-content:center;
+    margin:10px auto; box-shadow:0 6px 0 #1a8f70;
+  }
+  .micBtn:active { transform:translateY(4px); box-shadow:0 2px 0 #1a8f70; }
+  .micBtn.listening { background:linear-gradient(180deg,#ff8a8a,#e34d4d); box-shadow:0 6px 0 #a83030; animation:pulseMic 1s ease-in-out infinite; }
+  @keyframes pulseMic { 0%,100%{ transform:scale(1); } 50%{ transform:scale(1.08); } }
+  .micHint { text-align:center; font-size:13px; color:#5c7d76; margin-bottom:6px; }
+  .heardBox { background:#f5fdfb; border-radius:12px; padding:12px 14px; margin-top:12px; font-size:14px; }
+  .heardBox .label { font-size:11px; color:#5c7d76; margin-bottom:4px; }
+  .scoreBig { font-size:30px; font-weight:800; text-align:center; margin:8px 0; }
+  .scoreGreat { color:#0f9d6f; }
+  .scoreOk { color:#c98a12; }
+  .scoreLow { color:#d05a5a; }
+
+  .nextBtn { margin-top:16px; }
+
+  /* ---------- Complete ---------- */
+  #screenComplete .wrap { padding-top:60px; text-align:center; }
+  .completeEmoji { font-size:60px; }
+  .completeMsg { font-size:16px; color:#3a5a54; margin:10px 0 20px; line-height:1.6; }
+
+  .unsupportedNote { background:#fff3e0; color:#8a5a12; border-radius:10px; padding:10px 12px; font-size:12px; margin-top:10px; }
+</style>
+</head>
+<body>
+
+<!-- ===== Title ===== -->
+<div id="screenTitle" class="screen">
+  <div class="wrap">
+    <div class="logo">☕🗣️✨</div>
+    <div class="appName">まいにち英会話クイズ</div>
+    <div class="appTag">1日5分、日常英会話フレーズを身につけよう</div>
+
+    <div class="statRow">
+      <div class="statBox">
+        <div class="statNum" id="streakNum">0</div>
+        <div class="statLabel">🔥 連続日数</div>
+      </div>
+      <div class="statBox">
+        <div class="statNum" id="totalNum">0</div>
+        <div class="statLabel">📚 総セッション</div>
+      </div>
+      <div class="statBox">
+        <div class="statNum" id="knownNum">0</div>
+        <div class="statLabel">✅ おぼえた数</div>
+      </div>
+    </div>
+
+    <div class="card titleCard">
+      <button class="bigBtn" id="btnStartToday">▶ きょうの5分をはじめる</button>
+      <div id="micSupportNote"></div>
+      <button class="ghostBtn" id="btnShowCategories">🔀 カテゴリをえらんで練習する</button>
+      <div id="categoryPicker" style="display:none;">
+        <div class="catGrid" id="catGrid"></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ===== Session ===== -->
+<div id="screenSession" class="screen">
+  <div class="wrap">
+    <div class="progressTrack"><div class="progressFill" id="progressFill"></div></div>
+    <div class="card" id="exerciseCard"></div>
+  </div>
+</div>
+
+<!-- ===== Complete ===== -->
+<div id="screenComplete" class="screen">
+  <div class="wrap">
+    <div class="completeEmoji">🎉</div>
+    <h2>おつかれさまでした！</h2>
+    <div class="completeMsg" id="completeMsg"></div>
+    <button class="bigBtn" id="btnAgain">▶ もう一度練習する</button>
+    <button class="ghostBtn" id="btnToTitle">🏠 タイトルへ戻る</button>
+  </div>
+</div>
+
+<script>
+/* ===================== データ ===================== */
+var PHRASES = [
+  // あいさつ・スモールトーク
+  {id:1, cat:'あいさつ・スモールトーク', en:"How's it going?", ja:'調子どう?'},
+  {id:2, cat:'あいさつ・スモールトーク', en:'Long time no see!', ja:'久しぶり!'},
+  {id:3, cat:'あいさつ・スモールトーク', en:'What have you been up to?', ja:'最近どうしてた?'},
+  {id:4, cat:'あいさつ・スモールトーク', en:"I'm just getting by.", ja:'なんとかやってるよ'},
+  {id:5, cat:'あいさつ・スモールトーク', en:'Same old, same old.', ja:'相変わらずだよ'},
+  {id:6, cat:'あいさつ・スモールトーク', en:"It's been a while, hasn't it?", ja:'しばらく会ってなかったね'},
+  {id:7, cat:'あいさつ・スモールトーク', en:'Take care!', ja:'気をつけてね(じゃあね)'},
+  {id:8, cat:'あいさつ・スモールトーク', en:'Catch you later!', ja:'またね!'},
+
+  // カフェ・レストラン
+  {id:9, cat:'カフェ・レストラン', en:'Can I get a table for two?', ja:'2名でお願いできますか?'},
+  {id:10, cat:'カフェ・レストラン', en:'What do you recommend?', ja:'おすすめは何ですか?'},
+  {id:11, cat:'カフェ・レストラン', en:"I'll have the same, please.", ja:'同じものをお願いします'},
+  {id:12, cat:'カフェ・レストラン', en:'Could I get this to go?', ja:'これ持ち帰りできますか?'},
+  {id:13, cat:'カフェ・レストラン', en:'Is this seat taken?', ja:'この席空いてますか?'},
+  {id:14, cat:'カフェ・レストラン', en:'Could we get the check, please?', ja:'お会計お願いします'},
+  {id:15, cat:'カフェ・レストラン', en:"It's on me today.", ja:'今日は私のおごりです'},
+  {id:16, cat:'カフェ・レストラン', en:'That hit the spot.', ja:'すごく美味しかった(満足した)'},
+
+  // ショッピング
+  {id:17, cat:'ショッピング', en:"I'm just browsing, thanks.", ja:'見ているだけです、ありがとう'},
+  {id:18, cat:'ショッピング', en:'Do you have this in a different size?', ja:'別のサイズはありますか?'},
+  {id:19, cat:'ショッピング', en:'Can I try this on?', ja:'試着してもいいですか?'},
+  {id:20, cat:'ショッピング', en:'Is this on sale?', ja:'これはセール中ですか?'},
+  {id:21, cat:'ショッピング', en:'Do you take credit cards?', ja:'クレジットカードは使えますか?'},
+  {id:22, cat:'ショッピング', en:"I'll take it.", ja:'これ買います'},
+  {id:23, cat:'ショッピング', en:'Can I get a refund on this?', ja:'これ返金できますか?'},
+  {id:24, cat:'ショッピング', en:"That's a bit out of my budget.", ja:'ちょっと予算オーバーです'},
+
+  // 電話・オンライン
+  {id:25, cat:'電話・オンライン', en:'Can you hear me okay?', ja:'ちゃんと聞こえてますか?'},
+  {id:26, cat:'電話・オンライン', en:"Sorry, you're breaking up a little.", ja:'すみません、少し途切れてます'},
+  {id:27, cat:'電話・オンライン', en:'Can I call you back in a few minutes?', ja:'数分後にかけ直してもいいですか?'},
+  {id:28, cat:'電話・オンライン', en:'Let me put you on hold for a second.', ja:'少し保留にしますね'},
+  {id:29, cat:'電話・オンライン', en:"I'll send you the details by email.", ja:'詳細はメールで送りますね'},
+  {id:30, cat:'電話・オンライン', en:'Sorry, I got cut off earlier.', ja:'さっき電話が切れてしまってすみません'},
+  {id:31, cat:'電話・オンライン', en:'Can you share your screen?', ja:'画面共有してもらえますか?'},
+  {id:32, cat:'電話・オンライン', en:"Let's touch base again next week.", ja:'また来週連絡取りましょう'},
+
+  // 旅行・道案内
+  {id:33, cat:'旅行・道案内', en:'How do I get to the station from here?', ja:'ここから駅までどう行けばいいですか?'},
+  {id:34, cat:'旅行・道案内', en:'Is it within walking distance?', ja:'歩いて行ける距離ですか?'},
+  {id:35, cat:'旅行・道案内', en:'Could you point me in the right direction?', ja:'どちらの方向か教えてもらえますか?'},
+  {id:36, cat:'旅行・道案内', en:"I think we're lost.", ja:'道に迷ったと思います'},
+  {id:37, cat:'旅行・道案内', en:'What time does the last train leave?', ja:'最終電車は何時に出ますか?'},
+  {id:38, cat:'旅行・道案内', en:'Is there a discount for students?', ja:'学生割引はありますか?'},
+  {id:39, cat:'旅行・道案内', en:'Could you take a picture of us?', ja:'写真を撮ってもらえますか?'},
+  {id:40, cat:'旅行・道案内', en:"We'd like to check in, please.", ja:'チェックインをお願いします'},
+
+  // 気持ち・リアクション
+  {id:41, cat:'気持ち・リアクション', en:"That's such a relief!", ja:'それは安心した!'},
+  {id:42, cat:'気持ち・リアクション', en:"I'm so bummed about that.", ja:'それはすごく残念だな'},
+  {id:43, cat:'気持ち・リアクション', en:'No way!', ja:'うそでしょ!(まさか!)'},
+  {id:44, cat:'気持ち・リアクション', en:'I can totally relate to that.', ja:'それすごくわかる'},
+  {id:45, cat:'気持ち・リアクション', en:'That made my day!', ja:'それで今日一日いい気分になった!'},
+  {id:46, cat:'気持ち・リアクション', en:"I'm a little nervous about it.", ja:'それについて少し緊張してる'},
+  {id:47, cat:'気持ち・リアクション', en:"It's not a big deal.", ja:'たいしたことないよ'},
+  {id:48, cat:'気持ち・リアクション', en:"I couldn't agree more.", ja:'完全に同意する'},
+
+  // 意見を言う・相談する
+  {id:49, cat:'意見を言う・相談する', en:"Personally, I think it's a good idea.", ja:'個人的にはいい考えだと思う'},
+  {id:50, cat:'意見を言う・相談する', en:'I see your point, but...', ja:'言いたいことはわかるけど…'},
+  {id:51, cat:'意見を言う・相談する', en:'What do you think about this?', ja:'これについてどう思う?'},
+  {id:52, cat:'意見を言う・相談する', en:"I'm on the fence about it.", ja:'それについてはまだ迷ってる'},
+  {id:53, cat:'意見を言う・相談する', en:"Let's think it through together.", ja:'一緒によく考えよう'},
+  {id:54, cat:'意見を言う・相談する', en:'That makes sense to me.', ja:'それは納得できる'},
+  {id:55, cat:'意見を言う・相談する', en:"I'd rather not, if that's okay.", ja:'できれば避けたいな、大丈夫かな'},
+  {id:56, cat:'意見を言う・相談する', en:'Can I get your honest opinion?', ja:'正直な意見を聞かせてもらえる?'},
+
+  // お願いする・許可を求める
+  {id:57, cat:'お願いする・許可を求める', en:'Would you mind helping me with this?', ja:'これ手伝ってもらえますか?'},
+  {id:58, cat:'お願いする・許可を求める', en:'Could you do me a favor?', ja:'お願いしてもいいですか?'},
+  {id:59, cat:'お願いする・許可を求める', en:'Is it okay if I open the window?', ja:'窓を開けてもいいですか?'},
+  {id:60, cat:'お願いする・許可を求める', en:'Would it be possible to reschedule?', ja:'予定を変更することは可能ですか?'},
+  {id:61, cat:'お願いする・許可を求める', en:'Can I borrow your pen for a second?', ja:'ちょっとペン借りてもいい?'},
+  {id:62, cat:'お願いする・許可を求める', en:'I hate to ask, but could you lend me some money?', ja:'頼みにくいんだけど、お金貸してもらえる?'},
+  {id:63, cat:'お願いする・許可を求める', en:"Take your time, there's no rush.", ja:'急がなくていいよ、ゆっくりで'},
+  {id:64, cat:'お願いする・許可を求める', en:'Feel free to let me know if you need anything.', ja:'何か必要なら遠慮なく言ってね'},
+
+  // 聞き返す・確認する
+  {id:65, cat:'聞き返す・確認する', en:'Sorry, could you say that again?', ja:'すみません、もう一度言ってもらえますか?'},
+  {id:66, cat:'聞き返す・確認する', en:'What do you mean by that?', ja:'それはどういう意味ですか?'},
+  {id:67, cat:'聞き返す・確認する', en:'Just to confirm, you mean tomorrow, right?', ja:'確認ですが、明日という意味ですよね?'},
+  {id:68, cat:'聞き返す・確認する', en:'Could you speak a little slower, please?', ja:'もう少しゆっくり話してもらえますか?'},
+  {id:69, cat:'聞き返す・確認する', en:"I'm not quite following you.", ja:'ちょっとついていけてないです'},
+  {id:70, cat:'聞き返す・確認する', en:'So, if I understand correctly...', ja:'つまり、私の理解が正しければ…'},
+  {id:71, cat:'聞き返す・確認する', en:'Could you spell that for me?', ja:'それをスペルで教えてもらえますか?'},
+  {id:72, cat:'聞き返す・確認する', en:'Let me make sure I got that right.', ja:'それを正しく理解したか確認させてください'}
+];
+var CATEGORIES = [];
+PHRASES.forEach(function(p){ if(CATEGORIES.indexOf(p.cat)===-1) CATEGORIES.push(p.cat); });
+
+var SESSION_SIZE = 8;
+var EXTYPE_CYCLE = ['listening','speaking','flashcard','listening','speaking','flashcard','listening','flashcard'];
+
+/* ===================== 音声 ===================== */
+var enVoice = null;
+function loadVoices(){
+  var voices = speechSynthesis.getVoices();
+  enVoice = voices.find(function(v){ return v.lang && v.lang.indexOf('en') === 0; }) || null;
+}
+try{
+  if('speechSynthesis' in window){
+    loadVoices();
+    speechSynthesis.onvoiceschanged = loadVoices;
+  }
+}catch(e){}
+
+function speakEn(text){
+  if(!('speechSynthesis' in window)) return;
+  try{
+    speechSynthesis.cancel();
+    var u = new SpeechSynthesisUtterance(text);
+    u.lang = 'en-US';
+    if(enVoice) u.voice = enVoice;
+    u.rate = 0.92;
+    speechSynthesis.speak(u);
+  }catch(e){}
+}
+
+var SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+var recognition = null;
+var micSupported = !!SR;
+if(SR){
+  try{
+    recognition = new SR();
+    recognition.lang = 'en-US';
+    recognition.interimResults = false;
+    recognition.maxAlternatives = 1;
+  }catch(e){ micSupported = false; }
+}
+
+/* ===================== 進捗保存 ===================== */
+function todayStr(){
+  var d = new Date();
+  return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
+}
+function loadStreak(){
+  try{ return JSON.parse(localStorage.getItem('eikaiwa_streak')||'{}'); }catch(e){ return {}; }
+}
+function saveStreak(s){ try{ localStorage.setItem('eikaiwa_streak', JSON.stringify(s)); }catch(e){} }
+function loadProgress(){
+  try{ return JSON.parse(localStorage.getItem('eikaiwa_progress')||'{}'); }catch(e){ return {}; }
+}
+function saveProgress(p){ try{ localStorage.setItem('eikaiwa_progress', JSON.stringify(p)); }catch(e){} }
+
+function refreshStats(){
+  var s = loadStreak();
+  var p = loadProgress();
+  document.getElementById('streakNum').textContent = s.streak || 0;
+  document.getElementById('totalNum').textContent = s.totalSessions || 0;
+  var known = 0;
+  Object.keys(p).forEach(function(k){ if(p[k].known) known++; });
+  document.getElementById('knownNum').textContent = known;
+}
+
+function registerSessionComplete(){
+  var s = loadStreak();
+  var today = todayStr();
+  if(s.lastPlayedDate === today){
+    // already counted today; just bump total
+  } else {
+    var y = new Date(); y.setDate(y.getDate()-1);
+    var yesterday = y.getFullYear()+'-'+String(y.getMonth()+1).padStart(2,'0')+'-'+String(y.getDate()).padStart(2,'0');
+    if(s.lastPlayedDate === yesterday){ s.streak = (s.streak||0) + 1; }
+    else { s.streak = 1; }
+    s.lastPlayedDate = today;
+  }
+  s.totalSessions = (s.totalSessions||0) + 1;
+  saveStreak(s);
+}
+
+/* ===================== セッション組み立て ===================== */
+function weightedPick(pool, count){
+  var progress = loadProgress();
+  var weighted = pool.map(function(p){
+    var pr = progress[p.id] || {seen:0, known:false};
+    var weight = pr.known ? 1 : (pr.seen === 0 ? 5 : 3);
+    return {phrase:p, weight:weight};
+  });
+  var picked = [];
+  var arr = weighted.slice();
+  for(var i=0;i<count && arr.length>0;i++){
+    var total = arr.reduce(function(sum,x){ return sum+x.weight; }, 0);
+    var r = Math.random()*total;
+    var acc = 0, idx = 0;
+    for(var j=0;j<arr.length;j++){
+      acc += arr[j].weight;
+      if(r <= acc){ idx = j; break; }
+    }
+    picked.push(arr[idx].phrase);
+    arr.splice(idx,1);
+  }
+  return picked;
+}
+
+var session = { items:[], index:0, correctCount:0 };
+
+function buildSession(categoryFilter){
+  var pool = categoryFilter ? PHRASES.filter(function(p){ return p.cat===categoryFilter; }) : PHRASES;
+  var count = Math.min(SESSION_SIZE, pool.length);
+  var picked = weightedPick(pool, count);
+  var types = EXTYPE_CYCLE.slice();
+  if(!micSupported){ types = types.map(function(t){ return t==='speaking' ? 'listening' : t; }); }
+  session.items = picked.map(function(p, i){ return { phrase:p, type: types[i % types.length] }; });
+  session.index = 0;
+  session.correctCount = 0;
+}
+
+/* ===================== 画面制御 ===================== */
+function showScreen(name){
+  ['screenTitle','screenSession','screenComplete'].forEach(function(id){
+    document.getElementById(id).style.display = (id===name) ? 'block' : 'none';
+  });
+}
+
+function startSession(categoryFilter){
+  buildSession(categoryFilter || null);
+  showScreen('screenSession');
+  renderCurrentExercise();
+}
+
+function advanceSession(wasCorrect){
+  if(wasCorrect) session.correctCount++;
+  session.index++;
+  if(session.index >= session.items.length){
+    finishSession();
+  } else {
+    renderCurrentExercise();
+  }
+}
+
+function finishSession(){
+  registerSessionComplete();
+  refreshStats();
+  var total = session.items.length;
+  var pct = total ? Math.round((session.correctCount/total)*100) : 0;
+  var msg = 'きょうは ' + total + '問中 ' + session.correctCount + '問 正解でした(' + pct + '%)。<br>';
+  if(pct >= 80) msg += '素晴らしい仕上がりです！この調子で続けましょう ✨';
+  else if(pct >= 50) msg += 'いい感じです！明日もこの調子で続けましょう 👍';
+  else msg += '練習あるのみです。毎日続けることが一番の近道です 🌱';
+  document.getElementById('completeMsg').innerHTML = msg;
+  showScreen('screenComplete');
+}
+
+/* ===================== 出題レンダリング ===================== */
+function markSeen(phraseId, known){
+  var p = loadProgress();
+  var cur = p[phraseId] || {seen:0, known:false};
+  cur.seen = (cur.seen||0) + 1;
+  if(known !== undefined) cur.known = known;
+  p[phraseId] = cur;
+  saveProgress(p);
+}
+
+function updateProgressBar(){
+  var pct = Math.round((session.index / session.items.length) * 100);
+  document.getElementById('progressFill').style.width = pct + '%';
+}
+
+function renderCurrentExercise(){
+  updateProgressBar();
+  var item = session.items[session.index];
+  if(!item) return;
+  if(item.type === 'listening') renderListening(item);
+  else if(item.type === 'speaking') renderSpeaking(item);
+  else renderFlashcard(item);
+}
+
+function badgeHtml(item, label){
+  return '<span class="exBadge">'+label+'</span><span class="catTag">'+item.phrase.cat+'</span>';
+}
+
+/* ---- listening ---- */
+function renderListening(item){
+  var phrase = item.phrase;
+  var distractors = PHRASES.filter(function(p){ return p.id !== phrase.id; });
+  shuffleInPlace(distractors);
+  var choices = [phrase].concat(distractors.slice(0,3));
+  shuffleInPlace(choices);
+
+  var html = badgeHtml(item, '🎧 リスニング');
+  html += '<div class="micHint">音声を聞いて、正しい意味を選んでください</div>';
+  html += '<button class="speakBtn" id="btnPlay">🔊</button>';
+  html += '<div class="choiceList" id="choiceList">';
+  choices.forEach(function(c){
+    html += '<button class="choiceBtn" data-id="'+c.id+'">'+c.ja+'</button>';
+  });
+  html += '</div>';
+  document.getElementById('exerciseCard').innerHTML = html;
+
+  document.getElementById('btnPlay').onclick = function(){ speakEn(phrase.en); };
+  setTimeout(function(){ speakEn(phrase.en); }, 300);
+
+  document.querySelectorAll('#choiceList .choiceBtn').forEach(function(btn){
+    btn.onclick = function(){
+      var chosenId = parseInt(btn.getAttribute('data-id'),10);
+      var correct = chosenId === phrase.id;
+      document.querySelectorAll('#choiceList .choiceBtn').forEach(function(b){
+        b.disabled = true;
+        var bId = parseInt(b.getAttribute('data-id'),10);
+        if(bId === phrase.id) b.classList.add('correct');
+        else if(b === btn) b.classList.add('wrong');
+      });
+      markSeen(phrase.id, correct);
+      appendPhraseReveal(phrase);
+      appendNextButton(correct);
+    };
+  });
+}
+
+/* ---- flashcard ---- */
+function renderFlashcard(item){
+  var phrase = item.phrase;
+  var html = badgeHtml(item, '🔤 たんご・フレーズ');
+  html += '<div class="revealBox">';
+  html += '<div class="phraseJa" style="margin-bottom:10px;">'+phrase.ja+'</div>';
+  html += '<button class="speakBtn" id="btnPlay">🔊</button>';
+  html += '<div id="revealArea"><button class="revealBtn" id="btnReveal">えいごをみる</button></div>';
+  html += '</div>';
+  html += '<div id="knowArea"></div>';
+  document.getElementById('exerciseCard').innerHTML = html;
+
+  document.getElementById('btnPlay').onclick = function(){ speakEn(phrase.en); };
+
+  document.getElementById('btnReveal').onclick = function(){
+    document.getElementById('revealArea').innerHTML = '<div class="phraseEn">'+phrase.en+'</div>';
+    speakEn(phrase.en);
+    document.getElementById('knowArea').innerHTML =
+      '<div class="knowRow">' +
+        '<button class="knowNo" id="btnKnowNo">🔁 もう一度</button>' +
+        '<button class="knowYes" id="btnKnowYes">✅ 覚えた</button>' +
+      '</div>';
+    document.getElementById('btnKnowYes').onclick = function(){
+      markSeen(phrase.id, true);
+      appendNextButton(true);
+      disableKnowRow();
+    };
+    document.getElementById('btnKnowNo').onclick = function(){
+      markSeen(phrase.id, false);
+      appendNextButton(null);
+      disableKnowRow();
+    };
+  };
+}
+function disableKnowRow(){
+  document.querySelectorAll('#knowArea button').forEach(function(b){ b.disabled = true; });
+}
+
+/* ---- speaking ---- */
+function renderSpeaking(item){
+  var phrase = item.phrase;
+  var html = badgeHtml(item, '🗣️ スピーキング');
+  html += '<div class="phraseEn">'+phrase.en+'</div>';
+  html += '<div class="phraseJa">'+phrase.ja+'</div>';
+  html += '<button class="speakBtn" id="btnPlay">🔊</button>';
+  html += '<div class="micHint">マイクのボタンを押して、声に出して言ってみましょう</div>';
+  html += '<button class="micBtn" id="btnMic">🎤</button>';
+  html += '<div id="speakResult"></div>';
+  document.getElementById('exerciseCard').innerHTML = html;
+
+  document.getElementById('btnPlay').onclick = function(){ speakEn(phrase.en); };
+
+  var micBtn = document.getElementById('btnMic');
+  micBtn.onclick = function(){
+    if(!micSupported){
+      document.getElementById('speakResult').innerHTML =
+        '<div class="unsupportedNote">このブラウザは音声認識に対応していません。お手本の発音をまねして練習してみましょう。</div>';
+      markSeen(phrase.id);
+      appendNextButton(null);
+      return;
+    }
+    micBtn.classList.add('listening');
+    micBtn.disabled = true;
+    recognition.onresult = function(e){
+      var heard = e.results[0][0].transcript;
+      var score = scoreMatch(phrase.en, heard);
+      showSpeakingResult(phrase, heard, score);
+    };
+    recognition.onerror = function(){
+      micBtn.classList.remove('listening');
+      micBtn.disabled = false;
+      document.getElementById('speakResult').innerHTML =
+        '<div class="unsupportedNote">うまく聞き取れませんでした。マイクの許可を確認して、もう一度試してください。</div>';
+    };
+    recognition.onend = function(){
+      micBtn.classList.remove('listening');
+      micBtn.disabled = false;
+    };
+    try{ recognition.start(); }catch(e){
+      micBtn.classList.remove('listening');
+      micBtn.disabled = false;
+    }
+  };
+}
+function scoreMatch(target, heard){
+  function words(s){ return s.toLowerCase().replace(/[^a-z0-9' ]/g,' ').split(/\s+/).filter(Boolean); }
+  var t = words(target);
+  var h = words(heard);
+  if(t.length===0) return 0;
+  var hSet = {};
+  h.forEach(function(w){ hSet[w] = true; });
+  var matched = 0;
+  t.forEach(function(w){ if(hSet[w]) matched++; });
+  return Math.round((matched/t.length)*100);
+}
+function showSpeakingResult(phrase, heard, score){
+  var cls = score>=80 ? 'scoreGreat' : (score>=50 ? 'scoreOk' : 'scoreLow');
+  var msg = score>=80 ? '🎉 ばっちりです！' : (score>=50 ? '👍 いい感じ！もう一息' : '🔁 もう一度チャレンジ');
+  var html = '<div class="scoreBig '+cls+'">'+score+'%</div>';
+  html += '<div style="text-align:center; margin-bottom:8px;">'+msg+'</div>';
+  html += '<div class="heardBox"><div class="label">あなたの発話として認識された内容:</div>"'+heard+'"</div>';
+  document.getElementById('speakResult').innerHTML = html;
+  markSeen(phrase.id, score>=70);
+  appendNextButton(score>=70);
+}
+
+/* ---- shared helpers ---- */
+function appendPhraseReveal(phrase){
+  var el = document.getElementById('exerciseCard');
+  var div = document.createElement('div');
+  div.className = 'heardBox';
+  div.style.marginTop = '12px';
+  div.innerHTML = '<div class="label">正解のフレーズ:</div>'+phrase.en;
+  el.appendChild(div);
+}
+function appendNextButton(wasCorrect){
+  var el = document.getElementById('exerciseCard');
+  var btn = document.createElement('button');
+  btn.className = 'bigBtn nextBtn';
+  var isLast = (session.index === session.items.length - 1);
+  btn.textContent = isLast ? '結果を見る ▶' : 'つぎへ ▶';
+  btn.onclick = function(){ advanceSession(!!wasCorrect); };
+  el.appendChild(btn);
+}
+function shuffleInPlace(arr){
+  for(var i=arr.length-1;i>0;i--){
+    var j = Math.floor(Math.random()*(i+1));
+    var tmp = arr[i]; arr[i]=arr[j]; arr[j]=tmp;
+  }
+  return arr;
+}
+
+/* ===================== 初期化 ===================== */
+function buildCategoryButtons(){
+  var el = document.getElementById('catGrid');
+  el.innerHTML = CATEGORIES.map(function(c){
+    return '<button class="catBtn" data-cat="'+c+'">'+c+'</button>';
+  }).join('');
+  el.querySelectorAll('.catBtn').forEach(function(btn){
+    btn.onclick = function(){ startSession(btn.getAttribute('data-cat')); };
+  });
+}
+
+function init(){
+  refreshStats();
+  buildCategoryButtons();
+  if(!micSupported){
+    document.getElementById('micSupportNote').innerHTML =
+      '<div class="unsupportedNote">🎤 このブラウザは音声認識に対応していないため、スピーキング問題はリスニング形式で出題されます。</div>';
+  }
+  document.getElementById('btnStartToday').onclick = function(){ startSession(null); };
+  document.getElementById('btnShowCategories').onclick = function(){
+    var el = document.getElementById('categoryPicker');
+    el.style.display = (el.style.display === 'none') ? 'block' : 'none';
+  };
+  document.getElementById('btnAgain').onclick = function(){ startSession(null); };
+  document.getElementById('btnToTitle').onclick = function(){ refreshStats(); showScreen('screenTitle'); };
+  showScreen('screenTitle');
+}
+document.addEventListener('DOMContentLoaded', init);
+</script>
+</body>
+</html>
